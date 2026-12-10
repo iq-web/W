@@ -18,8 +18,9 @@ const validPhone=p=>/^07\d{9}$/.test(p);
 const validName=n=>String(n||'').trim().length>=2;
 const intlWa=phone=>{const n=normPhone(phone||CONFIG.contact.whatsapp);return n.startsWith('07')?'964'+n.slice(1):n};
 const waLink=(text,phone)=>`https://wa.me/${intlWa(phone)}${text?`?text=${encodeURIComponent(text)}`:''}`;
-const contactNumbers=()=>[...new Set([CONFIG.contact.whatsapp,CONFIG.contact.whatsapp2].filter(Boolean))];
-const contactChoices=(name,selected)=>`<fieldset class="contact-choice"><legend>اختار رقم التواصل — تاج عدن</legend>${contactNumbers().map((phone,index)=>`<label><input type="radio" name="${esc(name)}" value="${esc(phone)}" ${phone===(selected||CONFIG.contact.whatsapp)?'checked':''}><span>واتساب ${index+1}</span><b class="num">${esc(phone)}</b></label>`).join('')}</fieldset>`;
+const contactNumbers=()=>[...new Set([CONFIG.contact.whatsapp,CONFIG.contact.whatsapp2,CONFIG.contact.whatsapp3].filter(Boolean))];
+const displayPhone=phone=>{const n=normPhone(phone);return n.startsWith('0')?`+964 ${n.slice(1,4)} ${n.slice(4,7)} ${n.slice(7)}`:phone};
+const contactChoices=(name,selected)=>`<fieldset class="contact-choice"><legend>اختار رقم التواصل — تاج عدن</legend>${contactNumbers().map((phone,index)=>`<label><input type="radio" name="${esc(name)}" value="${esc(phone)}" ${phone===(selected||CONFIG.contact.whatsapp)?'checked':''}><span>واتساب ${index+1}</span><b class="num">${esc(displayPhone(phone))}</b></label>`).join('')}</fieldset>`;
 
 /* ---------- أيقونات الفئات ---------- */
 const IC={
@@ -372,8 +373,8 @@ $('#contactForm').addEventListener('submit',e=>{
 /* ---------- تعبئة ثابتة ---------- */
 function fillStatic(){
   $('#waFloat').href=waLink('مرحبًا، أريد الاستفسار عن معدات من تاج عدن.');
-  $('#ctWa').textContent=contactNumbers().join(' · ');
-  $('#ctLinks').innerHTML=`<div class="contact-numbers">${contactNumbers().map((phone,index)=>`<div class="contact-number"><b class="num">${esc(phone)}</b><a class="btn btn-primary" href="${esc(waLink('مرحبًا، أريد الاستفسار عن تجهيزات تاج عدن.',phone))}" target="_blank" rel="noreferrer noopener">واتساب ${index+1}</a><a class="mini" href="tel:${esc(normPhone(phone))}">اتصال هاتفي</a></div>`).join('')}</div>`;
+  $('#ctWa').textContent=contactNumbers().map(displayPhone).join(' · ');
+  $('#ctLinks').innerHTML=`<div class="contact-numbers">${contactNumbers().map((phone,index)=>`<div class="contact-number"><b class="num">${esc(displayPhone(phone))}</b><a class="btn btn-primary" href="${esc(waLink('مرحبًا، أريد الاستفسار عن تجهيزات تاج عدن.',phone))}" target="_blank" rel="noreferrer noopener">واتساب ${index+1}</a><a class="mini" href="tel:${esc(normPhone(phone))}">اتصال هاتفي</a></div>`).join('')}</div>`;
   $('#cfWhatsAppChoices').innerHTML=contactChoices('cfWhatsApp',CONFIG.contact.whatsapp);
   $('#copyYear').textContent=CONFIG.brand.year;
   $('#credit').textContent=`Designed & developed by ${CONFIG.brand.developer}`;
@@ -599,7 +600,12 @@ fillStatic();
 renderTabs();renderCatalog();renderOffers();renderProducts();renderCart();
 initReveal();initSlider();initTheme();
 tickCd();setInterval(tickCd,1000);
-window.TajAden={products:P,categories:C,config:CONFIG,refresh:()=>{renderTabs();renderCatalog();renderOffers();renderProducts();renderCart();fillStatic();},filter:(cat,sub='')=>{state.cat=cat||'all';state.sub=sub;state.q='';renderProducts();},removeFromCart:id=>{delete cart[id];saveCart();renderCart();}};
+window.TajAden={products:P,categories:C,config:CONFIG,refresh:()=>{renderTabs();renderCatalog();renderOffers();renderProducts();renderCart();fillStatic();},filter:(cat,sub='')=>{state.cat=cat||'all';state.sub=sub;state.q='';renderProducts();},removeFromCart:id=>{delete cart[id];saveCart();renderCart();},
+  quickView:(id,trigger)=>openQV(id,trigger),
+  openCart:trigger=>{view='list';renderCart();openLayer($('#cart'),trigger)},
+  waLink:(text,phone)=>waLink(text,phone),
+  catOf:id=>catOf(id),
+  art:p=>art(p)};
 
 
 })();
@@ -634,6 +640,7 @@ window.TajAden={products:P,categories:C,config:CONFIG,refresh:()=>{renderTabs();
   let settings = {
     whatsapp: model.config.contact.whatsapp,
     whatsapp2: model.config.contact.whatsapp2,
+    whatsapp3: model.config.contact.whatsapp3,
     address: 'الوزيرية — قرب الفلكة',
     hours: 'يوميًا، بالتنسيق عبر الهاتف',
     theme: localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'
@@ -1196,6 +1203,7 @@ window.TajAden={products:P,categories:C,config:CONFIG,refresh:()=>{renderTabs();
       </section>
       <label>رقم واتساب<input name="whatsapp" dir="ltr" value="${esc(settings.whatsapp)}"></label>
       <label>رقم واتساب الثاني<input name="whatsapp2" dir="ltr" value="${esc(settings.whatsapp2||model.config.contact.whatsapp2)}"></label>
+      <label>رقم واتساب الثالث<input name="whatsapp3" dir="ltr" value="${esc(settings.whatsapp3||model.config.contact.whatsapp3)}"></label>
       <label>العنوان<input name="address" value="${esc(settings.address)}"></label>
       <label>ساعات العمل<input name="hours" value="${esc(settings.hours)}"></label>
       <div class="wide"><h3>قالب الموقع</h3><div class="theme-options">
@@ -1312,6 +1320,7 @@ window.TajAden={products:P,categories:C,config:CONFIG,refresh:()=>{renderTabs();
   function updateContact() {
     model.config.contact.whatsapp = settings.whatsapp;
     model.config.contact.whatsapp2 = settings.whatsapp2||model.config.contact.whatsapp2;
+    model.config.contact.whatsapp3 = settings.whatsapp3||model.config.contact.whatsapp3;
     model.refresh();
   }
 
@@ -1542,13 +1551,14 @@ window.TajAden={products:P,categories:C,config:CONFIG,refresh:()=>{renderTabs();
       }
       const whatsapp = String(data.get('whatsapp')||'').trim();
       const whatsapp2 = String(data.get('whatsapp2')||'').trim();
-      if (!/^07\d{9}$/.test(whatsapp) || !/^07\d{9}$/.test(whatsapp2)) {
-        showError(new Error('أدخل رقمي واتساب عراقيين صحيحين، كل رقم من 11 رقمًا ويبدأ بـ 07.'));
+      const whatsapp3 = String(data.get('whatsapp3')||'').trim();
+      if (![whatsapp,whatsapp2,whatsapp3].every(phone => /^07\d{9}$/.test(phone))) {
+        showError(new Error('أدخل أرقام واتساب عراقية صحيحة، كل رقم من 11 رقمًا ويبدأ بـ 07.'));
         return;
       }
       categoryEdits.forEach((edited,index) => Object.assign(categories[index],edited));
       syncCategories();
-      settings = {...settings,whatsapp,whatsapp2,address:String(data.get('address')||'').trim(),hours:String(data.get('hours')||'').trim()};
+      settings = {...settings,whatsapp,whatsapp2,whatsapp3,address:String(data.get('address')||'').trim(),hours:String(data.get('hours')||'').trim()};
       updateContact();
       await saveState();
       renderAdminTab();
@@ -1616,9 +1626,10 @@ window.TajAden={products:P,categories:C,config:CONFIG,refresh:()=>{renderTabs();
       offers = saved.offers || [];
       settings = {...settings,...(saved.settings||{})};
       /* Migrate the old contact/theme state so legacy local data cannot bring back removed accounts. */
-      if (!settings.whatsapp || ['07779836432','9647779836432','07740100034'].includes(settings.whatsapp)) settings.whatsapp = '07711117619';
-      if (!settings.whatsapp2 || settings.whatsapp2 === '07740100034') settings.whatsapp2 = '07811117619';
-      if (!settings.address || settings.address === 'العراق' || settings.address.includes('الكرادة')) settings.address = 'الوزيرية — قرب الفلكة';
+      if (!settings.whatsapp || ['07779836432','9647779836432','07740100034','07711117619'].includes(settings.whatsapp)) settings.whatsapp = model.config.contact.whatsapp;
+      if (!settings.whatsapp2 || ['07740100034','07811117619'].includes(settings.whatsapp2)) settings.whatsapp2 = model.config.contact.whatsapp2;
+      if (!settings.whatsapp3) settings.whatsapp3 = model.config.contact.whatsapp3;
+      if (!settings.address || settings.address === 'العراق' || settings.address.includes('الكرادة') || settings.address === 'الوزيرية — قرب الفلكة') settings.address = 'الوزيرية — قرب الفلكة';
       delete settings.telegram;
       delete settings.instagram;
       settings.theme = storedTheme();

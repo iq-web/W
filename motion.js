@@ -112,8 +112,8 @@
       const p=clamp((vh*.85-r.top)/(r.height+vh*.35),0,1);
       const n=Math.round(p*sc.length);
       sc.forEach((s,i)=>s.classList.toggle('on',i<n));
-      const hr=how.getBoundingClientRect();
-      how.querySelector('.steps').style.setProperty('--step-progress',String(clamp((vh*.82-hr.top)/(hr.height*.72),0,1)));
+      const steps=how&&how.querySelector('.steps');
+      if(steps){const hr=how.getBoundingClientRect();steps.style.setProperty('--step-progress',String(clamp((vh*.82-hr.top)/(hr.height*.72),0,1)));}
       if(!reduced)pars.forEach(el=>{const pr=el.parentElement.getBoundingClientRect();const c=pr.top+pr.height/2-vh/2;el.style.transform=`translate3d(0,${(c*Number(el.dataset.par)).toFixed(1)}px,0)`});
     };
     addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
